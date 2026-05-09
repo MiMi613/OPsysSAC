@@ -1,0 +1,42 @@
+# =============================================================================
+# Syntax Check Rules — OPTIONAL project-specific patterns
+# =============================================================================
+# This file is ENTIRELY OPTIONAL.  The syntax checker auto-discovers every
+# *.sysml file in config/model/ — engineers only need to drop their SysML
+# files there.  Nothing else is required.
+#
+# HOW THIS FILE IS USED:
+#   syntax_check.py loads this YAML, then for EVERY *.sysml file found in
+#   config/model/ it runs: existence → parseability → package declaration →
+#   brace matching → content summary → (optional) regex patterns below.
+#
+# SECTIONS:
+#   patterns:    (Optional) Regex patterns applied to EVERY discovered file.
+#                Use this to enforce project-specific conventions, such as:
+#                  - Naming conventions (e.g., all parts must be PascalCase)
+#                  - Required sections (e.g., every file must have a package)
+#                  - Forbidden patterns (e.g., no TODO comments)
+#                Each pattern has:
+#                  - pattern:  The regex to search for (uses re.search).
+#                  - label:    Human-readable name for CI logs.
+#                  - severity: 'error' (fails the check) or 'warning' (passes
+#                              but notes the issue).
+#
+# EXAMPLES (uncomment to use):
+#   To enforce that every file declares a package:
+#     - pattern: "^package \\w+"
+#       label: "Package declaration"
+#       severity: error
+#
+#   To warn about TODO comments:
+#     - pattern: "TODO"
+#       label: "No TODO comments"
+#       severity: warning
+# =============================================================================
+
+# Pattern-based syntax checks — add project-specific regex rules here.
+patterns: []
+# Example:
+#   - pattern: "^package \\w+"
+#     label: "Package declaration"
+#     severity: error  # error | warning

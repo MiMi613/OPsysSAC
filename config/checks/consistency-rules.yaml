@@ -1,0 +1,53 @@
+# =============================================================================
+# Consistency Check Rules — OPTIONAL project-specific cross-references
+# =============================================================================
+# This file is ENTIRELY OPTIONAL.  The consistency checker auto-discovers
+# every *.sysml file in config/model/ and runs content-driven validation
+# over the WHOLE model collection — no per-file configuration needed.
+#
+# HOW THIS FILE IS USED:
+#   consistency_check.py loads this YAML and runs two kinds of checks:
+#     1. BUILT-IN RULES — content-driven, run on ALL discovered models.
+#     2. CROSS REFERENCES — optional user-defined rules between files.
+#
+# BUILT-IN RULES (always run, no YAML config needed):
+#   a. Type resolution — every type REFERENCED anywhere (in part usages,
+#      port usages, attribute types) must be DECLARED as a part-def or
+#      port-def in at least one model (or be a SysML primitive: Real,
+#      Integer, Boolean, String, Scalar, Complex).
+#   b. Satisfy resolution — every requirement referenced in a "satisfy"
+#      claim must EXIST as a declared requirement in at least one model.
+#   c. Model integrity — at least one model file must be discovered and
+#      successfully parsed.
+#
+# These rules work across ALL files automatically — the checker aggregates
+# declarations from every discovered model and validates cross-references
+# against that global universe.  You do NOT need to list files here.
+#
+# SECTIONS:
+#   cross_references:  (Optional) Additional rules that assert consistency
+#                      between specific files.  Each rule has:
+#                        - type:        Rule type (e.g., "type-declared").
+#                        - source:      File where things are USED.
+#                        - target:      File where things should be DECLARED.
+#                        - description: Human-readable explanation.
+#
+# ADDING CUSTOM RULES:
+#   Uncomment and edit the cross_references section below.  For example,
+#   to verify that every part-def in requirements.sysml is declared in
+#   system.sysml, add:
+#
+#     cross_references:
+#       - type: "type-declared"
+#         source: "pipeline/SAC/config/model/requirements.sysml"
+#         target: "pipeline/SAC/config/model/system.sysml"
+#         description: "All types used in requirements must be declared in system"
+# =============================================================================
+
+# Cross-reference rules — add project-specific consistency checks here.
+cross_references: []
+# Example:
+#   - type: "type-declared"
+#     source: "pipeline/SAC/config/model/system.sysml"
+#     target: "pipeline/SAC/config/model/requirements.sysml"
+#     description: "All types used in requirements must be declared in system"

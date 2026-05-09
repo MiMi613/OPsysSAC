@@ -1,0 +1,120 @@
+# =============================================================================
+# Dependency Check Rules
+# =============================================================================
+# Customize WHAT to validate by editing this file — no Python changes needed.
+#
+# HOW THIS FILE IS USED:
+#   dependency_check.py loads this YAML and runs these checks:
+#     1. Script map existence and key completeness.
+#     2. Script file existence on disk.
+#     3. CLI tool availability for detected manifests.
+#     4. SysML config file integrity (parseability, package declarations).
+#
+# SECTIONS:
+#   required_script_keys:  Keys that MUST exist in config/script-map.yaml.
+#                          If you add a new check script, add its key here
+#                          so the dependency checker verifies it's mapped.
+#
+#   ignore_dirs:           Directories to SKIP when scanning for dependency
+#                          manifests (requirements.txt, package.json).
+#                          Add directories that might contain vendored or
+#                          installed dependencies (e.g., .venv, node_modules).
+#
+#   manifest_tools:        Mapping of manifest filename → required CLI tools.
+#                          When a manifest is found, the listed tools must be
+#                          available on PATH.  Example: if requirements.txt
+#                          exists, python3 and pip3 must be installed.
+#
+# ADDING NEW MANIFEST TYPES:
+#   If your project uses a different package manager (e.g., Poetry, Yarn,
+#   Maven, Gradle), add it here:
+#
+#     manifest_tools:
+#       pyproject.toml:
+#         - python3
+#         - poetry
+#       pom.xml:
+#         - java
+#         - mvn
+# =============================================================================
+
+required_script_keys:
+  # Each of these keys must exist in config/script-map.yaml AND the
+  # mapped script file must exist on disk.  The dependency checker is
+  # the GATE — if any key is missing, the pipeline fails early with a
+  # clear error message.
+  - dependency_check    # verifies the environment
+  - syntax_check        # validates SysML file structure
+  - consistency_check   # validates cross-file consistency
+  - unit_tests          # runs developer-provided tests
+  - doc_generation      # generates documentation artifacts
+
+ignore_dirs:
+  # These directories are skipped when scanning for dependency manifests.
+  # Add your project-specific virtual environment or build output directories.
+  - .git              # version control metadata
+  - .venv             # Python virtual environment
+  - venv              # Python virtual environment (alt name)
+  - node_modules      # Node.js installed dependencies
+  - __pycache__       # Python bytecode cache
+  - dist              # build output
+  - build             # build output
+  - target            # Maven / Rust / SBT build output
+  - vendor            # Go / PHP vendored dependencies
+  - .gradle           # Gradle cache
+  - .tox              # Python tox testing environments
+  - .eggs             # Python egg builds
+
+manifest_tools:
+  # Python — requirements.txt (pip)
+  requirements.txt:
+    - python3
+    - pip3
+
+  # Python — pyproject.toml (pip / poetry / hatch / flit)
+  pyproject.toml:
+    - python3
+    - pip3
+
+  # Python — Pipfile (pipenv)
+  Pipfile:
+    - python3
+    - pip3
+
+  # Node.js — package.json (npm / yarn)
+  package.json:
+    - node
+    - npm
+
+  # Ruby — Gemfile (bundler)
+  Gemfile:
+    - ruby
+    - gem
+
+  # Rust — Cargo.toml (cargo)
+  Cargo.toml:
+    - cargo
+
+  # Go — go.mod (go modules)
+  go.mod:
+    - go
+
+  # Java — pom.xml (Maven)
+  pom.xml:
+    - mvn
+
+  # Java / Kotlin — build.gradle (Gradle)
+  build.gradle:
+    - gradle
+
+  # C / C++ — CMakeLists.txt (CMake)
+  CMakeLists.txt:
+    - cmake
+
+  # C / C++ / general — Makefile (make)
+  Makefile:
+    - make
+
+  # Docker / containers — Dockerfile
+  Dockerfile:
+    - docker

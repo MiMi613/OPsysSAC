@@ -1,0 +1,218 @@
+# =============================================================================
+# SYSTEM-AS-CODE (SAC) GITLAB CI PIPELINE
+# =============================================================================
+# This pipeline validates and documents a System-as-Code repository.
+# It runs checks against SysML v2 config files and generates documentation
+# artifacts.  All behavior is config-driven: developers edit YAML rule files
+# in config/checks/, NOT this pipeline file.
+#
+# ARCHITECTURE OVERVIEW
+# ---------------------
+# The pipeline has 5 stages that run in order:
+#
+#   configuration       → Reserved for future System Configuration Manager
+#   dependency-checks   → Verifies all tools, scripts, and configs are present
+#   validation          → Syntax, consistency, and structural checks
+#   unit-tests          → Tests against developer-provided SysML models
+#   output-generation   → Generates documentation and inventory artifacts
+#
+# KEY DESIGN PRINCIPLE: SCRIPT RESOLUTION
+# ---------------------------------------
+# Every job uses resolve_script.py to look up script paths dynamically:
+#
+#   python3 "$(python3 pipeline/SAC/scripts/resolve_script.py <key>)"
+#
+# This means:
+#   - Script paths are defined in config/script-map.yaml, NOT hardcoded here.
+#   - Developers can rename/move scripts without editing the pipeline.
+#   - The inner python3 call resolves the path; the outer python3 runs it.
+#
+# IMAGE
+# -----
+# All jobs use Alpine Linux 3.20 — a minimal (~7MB) Docker image.
+# Jobs install only what they need (python3, py3-yaml, nodejs, etc.)
+# via apk, the Alpine package manager.
+#
+# WORKFLOW RULES
+# --------------
+# The pipeline only runs on 'push' events (not on merge requests, tags,
+# or scheduled runs).  This avoids duplicate pipeline runs.
+# =============================================================================
+
+image: alpine:3.20
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+      when: always
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: always
+    - when: never
+
+# ---------------------------------------------------------------------------
+# PIPELINE STAGES
+# ---------------------------------------------------------------------------
+# Stages run in the order listed.  Each stage waits for ALL jobs in the
+# previous stage to complete before starting.
+# ---------------------------------------------------------------------------
+stages:
+  - configuration        # reserved for future system configuration manager (CSM)
+  - dependency-checks    # verify tools, scripts, and config files exist
+  - validation           # syntax checks + structural validation
+  - unit-tests           # tests against developer-provided SysML models
+  - output-generation    # documentation and artifact generation
+
+# ===========================================================================
+# DEPENDENCY CHECKS STAGE
+# ===========================================================================
+# Runs FIRST.  Verifies that the environment is correctly set up:
+#   - script-map.yaml has all required keys
+#   - All mapped script files exist on disk
+#   - Required CLI tools (python3, pip3, node, npm) are on PATH
+#   - SysML config files exist, parse correctly, and have package declarations
+#
+# If this stage fails, later stages are skipped — no point running
+# validation if the environment is broken.
+# ===========================================================================
+
+dependency_check_template:
+  stage: dependency-checks
+  rules:
+    # Only run this job if ALL required config files exist.
+    # This prevents the pipeline from failing on repos that haven't
+    # adopted SAC yet (e.g., before the bootstrap runs).
+    - exists:
+        - pipeline/SAC/config/model/*.sysml
+        - pipeline/SAC/config/script-map.yaml
+  script:
+    # set -e: exit immediately if any command fails
+    - set -e
+    # Install Python 3, YAML support, pip, Node.js, and npm.
+    # py3-yaml = PyYAML (needed to parse YAML configs)
+    # py3-pip  = pip (needed to install additional Python packages)
+    - apk add --no-cache python3 py3-yaml py3-pip nodejs npm
+    # Resolve the dependency_check script path and run it
+    - python3 "$(python3 pipeline/SAC/scripts/resolve_script.py dependency_check)"
+
+# ===========================================================================
+# UNIT TESTS STAGE
+# ===========================================================================
+# Runs developer-provided tests against the SysML configs.
+# Currently a placeholder that checks files exist and are non-empty.
+# Extend by adding real test files to pipeline/SAC/tests/.
+# ===========================================================================
+
+unit_tests_template:
+  stage: unit-tests
+  rules:
+    - exists:
+        - pipeline/SAC/config/model/*.sysml
+        - pipeline/SAC/config/script-map.yaml
+  script:
+    - set -e
+    - apk add --no-cache python3 py3-yaml
+    - python3 "$(python3 pipeline/SAC/scripts/resolve_script.py unit_tests)"
+
+# ===========================================================================
+# VALIDATION STAGE — Validate System-as-Code Layout
+# ===========================================================================
+# Quick structural check: verifies required files and directories exist.
+# This is a lightweight gate that runs BEFORE the deeper checks.
+# If the layout is wrong, there's no point running syntax/consistency checks.
+# ===========================================================================
+
+validate_System_As_Code:
+  stage: validation
+  rules:
+    - exists:
+        - pipeline/SAC/config/model/*.sysml
+        - pipeline/SAC/config/script-map.yaml
+  script:
+    - set -e
+    # Model files are auto-discovered by the checker scripts
+    - test -f pipeline/SAC/config/script-map.yaml
+    # Verify the required directory structure
+    - test -d pipeline/SAC/config
+    - test -d pipeline/SAC/config/model
+    - test -d pipeline/SAC/docs
+    - test -d pipeline/SAC/scripts
+    - test -d pipeline/SAC/tests
+    - echo "Template validation passed."
+
+# ===========================================================================
+# VALIDATION STAGE — Syntax Check
+# ===========================================================================
+# Validates the STRUCTURE of each SysML file:
+#   - File exists and is non-empty
+#   - Can be parsed by our lightweight SysML parser
+#   - Has a package declaration
+#   - Braces are balanced
+#   - Contains meaningful content (parts, ports, or requirements)
+#   - Matches any user-defined regex patterns
+#
+# Rules are in: config/checks/syntax-rules.yaml
+# ===========================================================================
+
+syntax_check_template:
+  stage: validation
+  rules:
+    - exists:
+        - pipeline/SAC/config/model/*.sysml
+        - pipeline/SAC/config/script-map.yaml
+  script:
+    - set -e
+    - apk add --no-cache python3 py3-yaml
+    - python3 "$(python3 pipeline/SAC/scripts/resolve_script.py syntax_check)"
+
+# ===========================================================================
+# VALIDATION STAGE — Consistency Check
+# ===========================================================================
+# Auto-discovers all *.sysml files in config/model/ and validates that
+# the model collection is internally CONSISTENT:
+#   - Every type referenced must be declared somewhere (content-driven)
+#   - Every satisfy target must exist as a declared requirement
+#   - All type references resolve to declared types or primitives
+#
+# No per-file configuration needed — drop .sysml files in model/ and go.
+# ===========================================================================
+
+consistency_check_template:
+  stage: validation
+  rules:
+    - exists:
+        - pipeline/SAC/config/model/*.sysml
+        - pipeline/SAC/config/script-map.yaml
+  script:
+    - set -e
+    - apk add --no-cache python3 py3-yaml
+    - python3 "$(python3 pipeline/SAC/scripts/resolve_script.py consistency_check)"
+
+# ===========================================================================
+# OUTPUT GENERATION STAGE — Documentation
+# ===========================================================================
+# Generates documentation artifacts from the SysML configs:
+#   1. system-summary.md — a Markdown summary of config file metadata
+#   2. pipeline-inventory.txt — a sorted list of all files in pipeline/SAC/
+#
+# Both are saved as CI artifacts so developers can download them
+# from the pipeline results page.
+# ===========================================================================
+
+doccumentation_generation:
+  stage: output-generation
+  rules:
+    - exists:
+        - pipeline/SAC/config/model/*.sysml
+        - pipeline/SAC/config/script-map.yaml
+  script:
+    - set -e
+    - apk add --no-cache python3 py3-yaml
+    # Generate the documentation summary
+    - python3 "$(python3 pipeline/SAC/scripts/resolve_script.py doc_generation)"
+    # Generate a file inventory: list all files under pipeline/SAC/
+    # sorted alphabetically, saved as an artifact
+    - find pipeline/SAC -maxdepth 3 -type f | sort > pipeline/SAC/docs/pipeline-inventory.txt
+  artifacts:
+    when: always
+    paths:
+      - pipeline/SAC/docs/pipeline-inventory.txt

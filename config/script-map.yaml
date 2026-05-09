@@ -1,0 +1,47 @@
+# =============================================================================
+# SCRIPT MAP — Resolves logical names to script file paths
+# =============================================================================
+# This file is the CENTRAL REGISTRY for all SAC pipeline scripts.
+# The CI pipeline never hardcodes script paths — instead, it uses
+# resolve_script.py to look them up here dynamically.
+#
+# HOW IT'S USED (in the CI pipeline):
+#   python3 "$(python3 pipeline/SAC/scripts/resolve_script.py syntax_check)"
+#
+# The inner call:  resolve_script.py syntax_check → prints the path
+# The outer call:  python3 <path> → runs the script
+#
+# WHY THIS EXISTS:
+#   - Developers can rename or move scripts without editing the CI pipeline.
+#   - The pipeline stays clean: one lookup pattern for ALL jobs.
+#   - Adding a new check = add an entry here + create the script + add
+#     a job template in the CI YAML.
+#
+# HOW TO ADD A NEW SCRIPT:
+#   1. Create your .py file in pipeline/SAC/scripts/
+#   2. Add a mapping here under 'scripts:'
+#   3. Add a job template in system-as-code-draft.gitlab-ci.yml
+#   4. Add the key to required_script_keys in
+#      config/checks/dependency-rules.yaml
+# =============================================================================
+
+scripts:
+  # dependency_check: Verifies tools, scripts, and config files are present.
+  # Runs FIRST in the pipeline (stage: dependency-checks).
+  dependency_check: "pipeline/SAC/scripts/dependency_check.py"
+
+  # syntax_check: Validates SysML file structure, braces, and patterns.
+  # Runs in the validation stage.
+  syntax_check: "pipeline/SAC/scripts/syntax_check.py"
+
+  # consistency_check: Validates cross-file consistency between SysML configs.
+  # Ensures types used are types declared, requirements referenced exist, etc.
+  consistency_check: "pipeline/SAC/scripts/consistency_check.py"
+
+  # unit_tests: Runs tests against developer-provided SysML models.
+  # Currently a placeholder — extend with real tests in pipeline/SAC/tests/.
+  unit_tests: "pipeline/SAC/scripts/unit_tests.py"
+
+  # doc_generation: Generates documentation artifacts (system-summary.md,
+  # pipeline-inventory.txt) from the SysML configs.
+  doc_generation: "pipeline/SAC/scripts/doc_generator.py"
